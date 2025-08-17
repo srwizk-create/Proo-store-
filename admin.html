@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>لوحة الأدمن - PRO STORE</title>
+<style>
+  :root{ --bg:#f5f7fb; --text:#1f2937; --card:#ffffff; --brand:#0ea5e9; --brand-2:#0369a1; --border:#e5e7eb; --muted:#6b7280 }
+  body.dark{ --bg:#0b1220; --text:#e5e7eb; --card:#0f172a; --brand:#22d3ee; --brand-2:#0891b2; --border:#1f2a44; --muted:#94a3b8 }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,Segoe UI,Roboto;transition:.25s}
+  header{background:linear-gradient(90deg,var(--brand),var(--brand-2));color:#fff}
+  .nav{max-width:1100px;margin:auto;display:flex;align-items:center;justify-content:space-between;padding:14px 16px}
+  .pill{background:#ffffff22;border:1px solid #ffffff33;padding:8px 14px;border-radius:999px;cursor:pointer}
+  .wrap{max-width:1100px;margin:auto;padding:16px;display:grid;gap:18px}
+  .panel{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:14px;box-shadow:0 6px 16px #0000000a}
+  .title{margin:0 0 10px}
+  label{font-size:.9rem;color:var(--muted)}
+  input[type="text"], input[type="number"], textarea{width:100%;padding:12px 14px;border:1px solid var(--border);border-radius:12px;background:var(--card);color:var(--text)}
+  input[type="file"]{padding:8px}
+  textarea{min-height:80px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
+  .card{border:1px solid var(--border);border-radius:14px;overflow:hidden;background:var(--card)}
+  .card img{width:100%;height:160px;object-fit:cover}
+  .b{padding:10px}
+  .row{display:flex;gap:10px;flex-wrap:wrap}
+  .btn{background:var(--brand);color:#fff;border:none;border-radius:10px;padding:10px 12px;cursor:pointer;font-weight:700}
+  .btn-outline{background:transparent;color:var(--brand);border:1px solid var(--brand)}
+  .muted{color:var(--muted)}
+  .chip{border:1px solid var(--border);border-radius:999px;padding:4px 8px}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  @media(max-width:900px){ .two{grid-template-columns:1fr} }
+</style>
+</head>
+<body>
+<header>
+  <div class="nav">
+    <strong>لوحة الأدمن - PRO STORE</strong>
+    <div style="display:flex;gap:8px;align-items:center">
+      <a class="pill" style="color:#fff;text-decoration:none" href="index.html">عرض المتجر</a>
+      <button id="themeBtn" class="pill">🌙</button>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+  <!-- إدارة المنتجات -->
+  <div class="panel">
+    <h3 class="title">المنتجات</h3>
+    <div class="two">
+      <div>
+        <label>اسم المنتج</label>
+        <input id="pName" type="text" placeholder="مثال: سماعات M10">
+      </div>
+      <div>
+        <label>السعر (ج.م)</label>
+        <input id="pPrice" type="number" placeholder="مثال: 399">
+      </div>
+      <div style="grid-column:1/-1">
+        <label>الوصف</label>
+        <textarea id="pDesc" placeholder="وصف مختصر"></textarea>
+      </div>
+      <div>
+        <label>صورة المنتج</label><br>
+        <input id="pImage" type="file" accept="image/*">
+      </div>
+      <div style="display:grid;align-items:end">
+        <button class="btn" id="addProduct">إضافة / تحديث المنتج</button>
+      </div>
+      <input id="editingProductId" type="hidden">
+    </div>
+
+    <div style="margin-top:14px" class="grid" id="productsGrid"></div>
+  </div>
+
+  <!-- إدارة الكوبونات -->
+  <div class="panel">
+    <h3 class="title">كوبونات الخصم</h3>
+    <div class="two">
+      <div>
+        <label>كود الكوبون</label>
+        <input id="cCode" type="text" placeholder="مثال: SAVE10">
+      </div>
+      <div>
+        <label>النوع</label>
+        <select id="cType" style="width:100%;padding:12px 14px;border:1px solid var(--border);border-radius:12px;background:var(--card);color:var(--text)">
+          <option value="percent">نسبة %</option>
+          <option value="fixed">مبلغ ثابت</option>
+        </select>
+      </div>
+      <div>
+        <label>قيمة الخصم</label>
+        <input id="cValue" type="number" placeholder="مثال: 10 أو 50">
+      </div>
+      <div style="display:grid;align-items:end">
+        <button class="btn" id="addCoupon">إضافة / تحديث كوبون</button>
+      </div>
+      <input id="editingCouponId" type="hidden">
+    </div>
+
+    <div id="couponsList" style="margin-top:12px;display:grid;gap:8px"></div>
+  </div>
+</div>
+
+<script>
+  const LS_PRODUCTS="products", LS_COUPONS="coupons", LS_THEME="theme";
+  const get=(k,def)=>JSON.parse(localStorage.getItem(k)||JSON.stringify(def));
+  const set=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
+
+  // Theme
+  const themeBtn=document.getElementById("themeBtn");
+  function applyTheme(){const t=localStorage.getItem(LS_THEME)||"light";document.body.classList.toggle("dark",t==="dark");themeBtn.textContent=t==="dark"?"☀️":"🌙";}
+  function toggleTheme(){const cur=localStorage.getItem(LS_THEME)||"light";localStorage.setItem(LS_THEME,cur==="light"?"dark":"light");applyTheme()}
+  themeBtn.addEventListener("click",toggleTheme); applyTheme();
+
+  // ------- Products -------
+  const pName=document.getElementById("pName");
+  const pPrice=document.getElementById("pPrice");
+  const pDesc=document.getElementById("pDesc");
+  const pImage=document.getElementById("pImage");
+  const productsGrid=document.getElementById("productsGrid");
+  const editPid=document.getElementById("editingProductId");
+
+  function previewProductCard(p){
+    return `
+      <div class="card">
+        <img src="${p.image}" alt="${p.name}">
+        <div class="b">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <strong>${p.name}</strong>
+            <span class="chip">${p.price} ج.م</span>
+          </div>
+          <div class="muted" style="margin:6px 0">${p.desc??""}</div>
+          <div class="row">
+            <button class="btn" onclick='editProduct("${p.id}")'>تعديل</button>
+            <button class="btn btn-outline" onclick='deleteProduct("${p.id}")'>حذف</button>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderProducts(){
+    const list=get(LS_PRODUCTS,[]);
+    productsGrid.innerHTML = list.length? list.map(previewProductCard).join("") : `<div class="muted">لا توجد منتجات بعد</div>`;
+  }
+
+  function fileToDataUrl(file){return new Promise((res,rej)=>{const r=new FileReader();r.onload=e=>res(e.target.result);r.onerror=rej;r.readAsDataURL(file);});}
+
+  async function saveProduct(){
+    const name=pName.value.trim(), price=Number(pPrice.value), desc=pDesc.value.trim();
+    if(!name || !price){ alert("ادخل اسم المنتج والسعر."); return; }
+    let imgData=null;
+    if(pImage.files[0]) imgData=await fileToDataUrl(pImage.files[0]);
+
+    const list=get(LS_PRODUCTS,[]);
+    const id=editPid.value || crypto.randomUUID();
+    const existIndex=list.findIndex(x=>x.id===id);
+    const oldImg=(existIndex>-1? list[existIndex].image : null);
+    const product={ id, name, price, desc, image: imgData || oldImg || "" };
+
+    if(existIndex>-1) list[existIndex]=product; else list.push(product);
+    set(LS_PRODUCTS,list);
+    clearProductForm(); renderProducts(); alert("تم الحفظ ✅");
+  }
+
+  function editProduct(id){
+    const p=get(LS_PRODUCTS,[]).find(x=>x.id===id); if(!p) return;
+    editPid.value=p.id; pName.value=p.name; pPrice.value=p.price; pDesc.value=p.desc||"";
+    // الصورة اختيارية عند التعديل؛ اتركها إن لم تُغيَّر
+    window.scrollTo({top:0,behavior:"smooth"});
+  }
+
+  function deleteProduct(id){
+    if(!confirm("حذف هذا المنتج؟")) return;
+    const list=get(LS_PRODUCTS,[]).filter(x=>x.id!==id);
+    set(LS_PRODUCTS,list); renderProducts();
+  }
+
+  function clearProductForm(){
+    editPid.value=""; pName.value=""; pPrice.value=""; pDesc.value=""; pImage.value="";
+  }
+
+  document.getElementById("addProduct").addEventListener("click", saveProduct);
+
+  // ------- Coupons -------
+  const cCode=document.getElementById("cCode");
+  const cType=document.getElementById("cType");
+  const cValue=document.getElementById("cValue");
+  const editCid=document.getElementById("editingCouponId");
+  const couponsList=document.getElementById("couponsList");
+
+  function renderCoupons(){
+    const list=get(LS_COUPONS,[]);
+    couponsList.innerHTML = list.length? list.map(c=>`
+      <div class="panel" style="padding:10px;display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center">
+        <div>
+          <div><strong>${c.code}</strong> <span class="chip">${c.type==="percent"?"%":"ج.م"} ${c.value}</span></div>
+          <div class="muted">${c.active?"مفعل":"معطل"}</div>
+        </div>
+        <div class="row">
+          <button class="btn" onclick='editCoupon("${c.id}")'>تعديل</button>
+          <button class="btn btn-outline" onclick='toggleCoupon("${c.id}")'>${c.active?"تعطيل":"تفعيل"}</button>
+          <button class="btn btn-outline" onclick='deleteCoupon("${c.id}")'>حذف</button>
+        </div>
+      </div>
+    `).join("") : `<div class="muted">لا توجد كوبونات</div>`;
+  }
+
+  function saveCoupon(){
+    const code=cCode.value.trim(); const value=Number(cValue.value); const type=cType.value;
+    if(!code || !value){ alert("اكتب كود الكوبون وقيمته."); return; }
+    const list=get(LS_COUPONS,[]);
+    const id=editCid.value || crypto.randomUUID();
+    const idx=list.findIndex(x=>x.id===id);
+    const coupon={id, code, type, value, active:true};
+    if(idx>-1) list[idx]=coupon; else list.push(coupon);
+    set(LS_COUPONS,list);
+    clearCouponForm(); renderCoupons(); alert("تم حفظ الكوبون ✅");
+  }
+
+  function editCoupon(id){
+    const c=get(LS_COUPONS,[]).find(x=>x.id===id); if(!c) return;
+    editCid.value=c.id; cCode.value=c.code; cType.value=c.type; cValue.value=c.value;
+    window.scrollTo({top:document.body.scrollHeight,behavior:"smooth"});
+  }
+
+  function toggleCoupon(id){
+    const list=get(LS_COUPONS,[]);
+    const idx=list.findIndex(x=>x.id===id); if(idx<0) return;
+    list[idx].active=!list[idx].active; set(LS_COUPONS,list); renderCoupons();
+  }
+
+  function deleteCoupon(id){
+    if(!confirm("حذف هذا الكوبون؟")) return;
+    const list=get(LS_COUPONS,[]).filter(x=>x.id!==id); set(LS_COUPONS,list); renderCoupons();
+  }
+
+  function clearCouponForm(){ editCid.value=""; cCode.value=""; cValue.value=""; cType.value="percent"; }
+
+  document.getElementById("addCoupon").addEventListener("click", saveCoupon);
+
+  // Init
+  renderProducts(); renderCoupons();
+</script>
+</body>
+</html>

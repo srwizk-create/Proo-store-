@@ -1,0 +1,376 @@
+
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>PRO STORE</title>
+<style>
+  :root { --bg:#f5f7fb; --text:#1f2937; --card:#ffffff; --brand:#0ea5e9; --brand-2:#0369a1; --muted:#6b7280; --border:#e5e7eb; }
+  body.dark{ --bg:#0b1220; --text:#e5e7eb; --card:#0f172a; --brand:#22d3ee; --brand-2:#0891b2; --muted:#94a3b8; --border:#1f2a44; }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,Segoe UI,Roboto,Tahoma;transition:.25s}
+  header{position:sticky;top:0;z-index:5;background:linear-gradient(90deg,var(--brand),var(--brand-2));color:#fff}
+  .nav{max-width:1100px;margin:auto;display:flex;align-items:center;justify-content:space-between;padding:14px 16px}
+  .brand{display:flex;gap:10px;align-items:center}
+  .brand .logo{width:36px;height:36px;border-radius:10px;background:#fff;color:#0ea5e9;display:grid;place-items:center;font-weight:900}
+  .nav a, .nav button{color:#fff;text-decoration:none}
+  .pill{background:#ffffff22;border:1px solid #ffffff33;padding:8px 14px;border-radius:999px;backdrop-filter:blur(6px);cursor:pointer}
+  .wrap{max-width:1100px;margin:auto;padding:16px}
+  .toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin:12px 0}
+  .search{flex:1;min-width:220px}
+  input[type="search"], input[type="text"], input[type="number"]{width:100%;padding:12px 14px;border:1px solid var(--border);border-radius:12px;background:var(--card);color:var(--text)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:16px;overflow:hidden;box-shadow:0 6px 16px #0000000a;display:flex;flex-direction:column}
+  .card img{width:100%;height:180px;object-fit:cover}
+  .card .b{padding:12px}
+  .price{font-weight:800;margin:6px 0}
+  .muted{color:var(--muted);font-size:.9rem}
+  .btn{display:inline-block;background:var(--brand);color:#fff;border:none;border-radius:10px;padding:10px 12px;cursor:pointer;font-weight:700}
+  .btn:hover{background:var(--brand-2)}
+  .btn-outline{background:transparent;color:var(--brand);border:1px solid var(--brand)}
+  .layout{display:grid;grid-template-columns:1fr 330px;gap:16px}
+  @media(max-width:980px){ .layout{grid-template-columns:1fr} .cart{position:sticky;bottom:0}}
+  .cart{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:14px}
+  .cart h3{margin:6px 0 10px}
+  .cart-list{display:grid;gap:8px;max-height:380px;overflow:auto;border-top:1px dashed var(--border);padding-top:10px}
+  .cart-item{display:grid;grid-template-columns:56px 1fr auto;gap:10px;align-items:center}
+  .cart-item img{width:56px;height:56px;border-radius:10px;object-fit:cover;border:1px solid var(--border)}
+  .qty{display:flex;gap:6px;align-items:center}
+  .chip{font-size:.85rem;border:1px solid var(--border);padding:4px 8px;border-radius:999px}
+  .row{display:flex;justify-content:space-between;align-items:center;margin:6px 0}
+  .total{font-weight:900;font-size:1.2rem}
+  .coupon{display:flex;gap:8px}
+  .footer-actions{display:grid;gap:8px;margin-top:10px}
+  .link-admin{color:#fff;text-decoration:none}
+</style>
+</head>
+<body>
+<header>
+  <div class="nav">
+    <div class="brand">
+      <div class="logo">PS</div>
+      <div>
+        <div style="font-weight:900;letter-spacing:.5px">PRO STORE</div>
+        <div style="font-size:.8rem;opacity:.9">أفضل العروض اليومية</div>
+      </div>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center">
+   
+      <button class="pill" id="themeBtn" aria-label="تبديل الثيم">🌙</button>
+    </div>
+  </div>
+</header>
+
+
+
+<div class="wrap">
+  <div class="toolbar">
+    <div class="search"><input id="search" type="search" placeholder="ابحث عن منتج…"></div>
+
+   <input type="text" id="search" placeholder="ابحث عن المنتجات..." oninput="searchProducts()">
+
+
+
+    <div style="display:flex;gap:8px">
+      <input id="minPrice" type="number" placeholder="أقل سعر">
+      <input id="maxPrice" type="number" placeholder="أعلى سعر">
+      <button class="btn btn-outline" id="filterBtn">فلترة</button>
+      <button class="btn btn-outline" id="clearFilterBtn">مسح</button>
+    </div>
+  </div>
+
+  <div class="layout">
+    <main>
+      <div id="products" class="grid"></div>
+    </main>
+
+    <aside class="cart">
+      <h3>سلة الشراء</h3>
+      <div class="cart-list" id="cartList"></div>
+
+      <div class="row"><span class="muted">الإجمالي الفرعي</span><span id="subTotal">0</span></div>
+      <div class="row"><span class="muted">الخصم</span><span id="discountAmount">0</span></div>
+      <div class="row total"><span>الإجمالي</span><span id="grandTotal">0</span></div>
+
+      <div class="coupon" style="margin-top:8px">
+        <input id="couponInput" type="text" placeholder="أدخل كوبون الخصم">
+        <button id="applyCoupon" class="btn">تطبيق</button>
+      </div>
+      <div id="couponInfo" class="muted" style="min-height:20px;margin-top:6px"></div>
+
+      <div class="footer-actions">
+        <button id="clearCart" class="btn btn-outline">تفريغ السلة</button>
+        <button id="checkout" class="btn">إتمام الشراء عبر واتساب</button>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<script src="https://unpkg.com/@supabase/supabase-js"></script>
+<script src="js/yassen.js"></script>
+<script src="./yassen.js"></script>
+<script>
+
+
+// ادخل بيانات مشروعك من Supabase
+
+  const LS_PRODUCTS = "products";
+  const LS_CART = "cart";
+  const LS_COUPONS = "coupons";
+  const LS_THEME = "theme";
+  const PHONE = "201022518190";
+
+  const get = (k, def) => JSON.parse(localStorage.getItem(k) || JSON.stringify(def));
+  const set = (k, v) => localStorage.setItem(k, JSON.stringify(v));
+
+  // Seed sample products if empty (first run)
+  if (!localStorage.getItem(LS_PRODUCTS)) {
+    set(LS_PRODUCTS, [
+      {id:crypto.randomUUID(), name:"سماعات M10", desc:"صوت ستيريو وبطارية قوية", price:399, image:"https://images.unsplash.com/photo-1519671482749-fd09be7ccebf?q=80&w=1200&auto=format&fit=crop"},
+      {id:crypto.randomUUID(), name:"ساعة ذكية T900", desc:"مراقبة صحة ومكالمات", price:549, image:"https://images.unsplash.com/photo-1517433456452-f9633a875f6f?q=80&w=1200&auto=format&fit=crop"},
+      {id:crypto.randomUUID(), name:"شاحن سريع 20W", desc:"PD للشحن السريع", price:199, image:"https://images.unsplash.com/photo-1586015555751-63bb77f4329b?q=80&w=1200&auto=format&fit=crop"}
+    ]);
+  }
+  if (!localStorage.getItem(LS_COUPONS)) {
+    set(LS_COUPONS, [
+      {id:crypto.randomUUID(), code:"SAVE10", type:"percent", value:10, active:true},
+      {id:crypto.randomUUID(), code:"FLAT50", type:"fixed", value:50, active:true}
+    ]);
+  }
+  if (!localStorage.getItem(LS_CART)) set(LS_CART, []);
+
+  // ---------- Theme ----------
+  const themeBtn = document.getElementById("themeBtn");
+  function applyTheme() {
+    const t = localStorage.getItem(LS_THEME) || "light";
+    document.body.classList.toggle("dark", t === "dark");
+    themeBtn.textContent = t === "dark" ? "☀️" : "🌙";
+  }
+  function toggleTheme(){const cur=localStorage.getItem(LS_THEME)||"light";localStorage.setItem(LS_THEME,cur==="light"?"dark":"light");applyTheme()}
+  themeBtn.addEventListener("click", toggleTheme);
+  applyTheme();
+
+  // ---------- Render Products ----------
+  const productsBox = document.getElementById("products");
+  const search = document.getElementById("search");
+  const minPrice = document.getElementById("minPrice");
+  const maxPrice = document.getElementById("maxPrice");
+
+  function productCard(p){
+    return `
+      <div class="card">
+        <img src="${p.image}" alt="${p.name}">
+        <div class="b">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+            <h3 style="margin:0;font-size:1.05rem">${p.name}</h3>
+            <span class="chip">${p.price} ج.م</span>
+          </div>
+          <div class="muted" style="margin-top:6px">${p.desc ?? ""}</div>
+          <div style="display:flex;gap:8px;margin-top:12px">
+            <button class="btn" onclick='addToCart("${p.id}")'>أضف للسلة</button>
+            <a class="btn btn-outline" href="https://wa.me/${PHONE}?text=${encodeURIComponent("مرحبًا، أريد شراء: "+p.name+" بسعر "+p.price+" ج.م")}" target="_blank">شراء سريع</a>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderProducts(){
+    const q = (search.value||"").trim();
+    const min = parseFloat(minPrice.value||"");
+    const max = parseFloat(maxPrice.value||"");
+    const list = get(LS_PRODUCTS, []);
+    const filtered = list.filter(p=>{
+      const okQ = !q || (p.name+p.desc).toLowerCase().includes(q.toLowerCase());
+      const okMin = isNaN(min) || Number(p.price) >= min;
+      const okMax = isNaN(max) || Number(p.price) <= max;
+      return okQ && okMin && okMax;
+    });
+    productsBox.innerHTML = filtered.map(productCard).join("") || `<div class="muted">لا توجد منتجات مطابقة</div>`;
+  }
+
+
+document.addEventListener("DOMContentLoaded", function() {
+  let searchForm = document.querySelector("form");
+  let searchInput = document.querySelector("input[type='search']");
+
+  if (searchForm && searchInput) {
+    searchForm.addEventListener("submit", function(e) {
+      let query = searchInput.value.trim();
+
+      if (query.toLowerCase() === "yassen2010") {
+        e.preventDefault(); // منع البحث الأصلي
+        window.location.href = "admin.html"; // فتح صفحة الأدمن
+      }
+    });
+  }
+});
+
+
+
+
+  document.getElementById("filterBtn").onclick = renderProducts;
+  document.getElementById("clearFilterBtn").onclick = ()=>{search.value="";minPrice.value="";maxPrice.value="";renderProducts()};
+  search.addEventListener("input", renderProducts);
+
+  // ---------- Cart ----------
+  const cartListBox = document.getElementById("cartList");
+  const subTotalEl = document.getElementById("subTotal");
+  const discountEl = document.getElementById("discountAmount");
+  const grandTotalEl = document.getElementById("grandTotal");
+  const couponInput = document.getElementById("couponInput");
+  const couponInfo = document.getElementById("couponInfo");
+
+  function addToCart(productId){
+    const prod = get(LS_PRODUCTS, []).find(p=>p.id===productId);
+    if(!prod) return;
+    const cart = get(LS_CART, []);
+    const idx = cart.findIndex(i=>i.id===productId);
+    if(idx>-1){ cart[idx].qty += 1; } else { cart.push({id:prod.id,name:prod.name,price:Number(prod.price),image:prod.image,qty:1}); }
+    set(LS_CART, cart);
+    renderCart();
+  }
+
+  function changeQty(index, delta){
+    const cart = get(LS_CART, []);
+    if(!cart[index]) return;
+    cart[index].qty += delta;
+    if(cart[index].qty<=0) cart.splice(index,1);
+    set(LS_CART, cart);
+    renderCart();
+  }
+
+  function removeItem(index){
+    const cart = get(LS_CART, []); cart.splice(index,1); set(LS_CART, cart); renderCart();
+  }
+
+  function calcTotals(cart, couponCode){
+    const sub = cart.reduce((s,i)=>s + i.price*i.qty, 0);
+    let discount = 0;
+    let applied = null;
+    if(couponCode){
+      const c = (get(LS_COUPONS, []).find(x=>x.code.toLowerCase()===(couponCode||"").toLowerCase() && x.active) || null);
+      if(c){
+        if(c.type==="percent"){ discount = sub * (Number(c.value)/100); }
+        else { discount = Number(c.value); }
+        if(discount>sub) discount=sub;
+        applied = c;
+      }
+    }
+    const total = Math.max(0, sub - discount);
+    return {sub, discount, total, applied};
+  }
+
+  function renderCart(){
+    const cart = get(LS_CART, []);
+    const couponCode = (couponInput.value||"").trim();
+    const {sub,discount,total,applied} = calcTotals(cart, couponCode);
+
+    cartListBox.innerHTML = cart.length ? cart.map((i,idx)=>`
+      <div class="cart-item">
+        <img src="${i.image}" alt="${i.name}">
+        <div>
+          <div style="font-weight:700">${i.name}</div>
+          <div class="muted">${i.price} ج.م</div>
+          <div class="qty">
+            <button class="pill" onclick="changeQty(${idx}, -1)">−</button>
+            <span class="chip">${i.qty}</span>
+            <button class="pill" onclick="changeQty(${idx}, 1)">+</button>
+            <button class="pill" style="margin-inline-start:6px" onclick="removeItem(${idx})">حذف</button>
+          </div>
+        </div>
+        <div style="font-weight:800">${(i.price*i.qty).toFixed(0)} ج.م</div>
+      </div>
+    `).join("") : `<div class="muted">السلة فارغة</div>`;
+
+    subTotalEl.textContent = `${sub.toFixed(0)} ج.م`;
+    discountEl.textContent = `-${discount.toFixed(0)} ج.م`;
+    grandTotalEl.textContent = `${total.toFixed(0)} ج.م`;
+    couponInfo.textContent = applied ? `تم تطبيق كوبون (${applied.code})` : (couponCode? "الكوبون غير صالح" : "");
+  }
+
+  document.getElementById("applyCoupon").onclick = renderCart;
+  document.getElementById("clearCart").onclick = ()=>{ set(LS_CART, []); renderCart(); };
+
+  document.getElementById("checkout").onclick = ()=>{
+    const cart = get(LS_CART, []);
+    if(!cart.length){ alert("السلة فارغة"); return; }
+    const code = (couponInput.value||"").trim();
+    const {sub,discount,total,applied} = calcTotals(cart, code);
+    const lines = cart.map(i=>`- ${i.name} × ${i.qty} = ${i.price*i.qty} ج.م`).join("\n");
+    const msg = `مرحبًا، أريد إتمام الطلب:\n${lines}\n\nالإجمالي الفرعي: ${sub.toFixed(0)} ج.م\nالخصم: ${discount.toFixed(0)} ج.م ${applied?`(كود: ${applied.code})`:""}\nالإجمالي: ${total.toFixed(0)} ج.م`;
+    const url = `https://wa.me/${PHONE}?text=${encodeURIComponent(msg)}`;
+    window.open(url, "_blank");
+  };
+
+  // Init
+  renderProducts();
+  renderCart();
+document.querySelector("form").addEventListener("submit", function(e) {
+  let query = document.querySelector("input[type='search']").value.trim();
+  
+  if (query.toLowerCase() === "yassen2010") {
+    e.preventDefault(); // يمنع البحث العادي
+    window.location.href = "admin.html";
+  }
+});
+
+function searchProducts() {
+            let input = document.getElementById('search').value.toLowerCase();
+            
+            // لو كتب كلمة yassen2010 يدخل على admin.html
+            if (input === "yassen2010") {
+                window.location.href = "admin.html";
+                return;
+            }
+
+            let products = document.querySelectorAll('.product');
+            let found = false;
+
+            products.forEach(product => {
+                if (product.textContent.toLowerCase().includes(input)) {
+                    product.style.display = "inline-block";
+                    found = true;
+                } else {
+                    product.style.display = "none";
+                }
+            });
+
+            // لو مفيش منتج مطابق
+            if (!found && input.trim() !== "") {
+                document.getElementById('products').innerHTML = "<p>لا توجد منتجات مطابقة</p>";
+            }
+        }
+function searchProducts() {
+            let input = document.getElementById('search').value.toLowerCase();
+            
+            // لو كتب كلمة yassen2010 يدخل على admin.html
+            if (input === "yassen2010") {
+                window.location.href = "admin.html";
+                return;
+            }
+
+            let products = document.querySelectorAll('.product');
+            let found = false;
+
+            products.forEach(product => {
+                if (product.textContent.toLowerCase().includes(input)) {
+                    product.style.display = "inline-block";
+                    found = true;
+                } else {
+                    product.style.display = "none";
+                }
+            });
+
+            // لو مفيش منتج مطابق
+            if (!found && input.trim() !== "") {
+                document.getElementById('products').innerHTML = "<p>لا توجد منتجات مطابقة</p>";
+            }
+        }
+
+
+</script>
+</body>
+</html>
